@@ -1,0 +1,263 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Моя игротека</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Onest:wght@400;500;700&display=swap">
+<style>
+/* Полка с картриджами: шапка, зона загрузки, сетка игр, полноэкранный плеер */
+:root{--bg:#eef0f6;--panel:#fff;--fg:#171a2b;--mute:#5c6178;--line:#d3d7e5;--accent:#4b3df5;--on:#fff;--danger:#c22b3d;
+--disp:'Unbounded',system-ui,sans-serif;--body:'Onest',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10121d;--panel:#1a1d2d;--fg:#eceefa;--mute:#9a9fb8;--line:#2d3147;--accent:#c6f24e;--on:#14180a;--danger:#ff7586;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10121d;--panel:#1a1d2d;--fg:#eceefa;--mute:#9a9fb8;--line:#2d3147;--accent:#c6f24e;--on:#14180a;--danger:#ff7586;color-scheme:dark}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--body)}
+.wrap{max-width:1040px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:22px}
+h1{font:800 clamp(22px,5vw,32px)/1.2 var(--disp);margin:0}
+input,textarea{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 12px;box-sizing:border-box;width:100%;min-width:0}
+#search{max-width:260px}
+button{font:500 14px var(--body);cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg);padding:9px 14px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:700}
+button.danger{color:var(--danger)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#drop{display:block;border:2px dashed var(--line);border-radius:14px;padding:24px 16px;text-align:center;cursor:pointer;margin-bottom:14px}
+#drop:hover,#drop.over{border-color:var(--accent)}
+#drop b{display:block;font:600 15px var(--disp);margin-bottom:6px}
+#drop span,.mute{color:var(--mute)}
+#form{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:22px;display:grid;gap:12px}
+#form label{display:grid;gap:4px;font-weight:500}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#status{margin:0 0 16px;min-height:1.5em}
+#status.err{color:var(--danger)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px 6px 16px 16px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.cover{aspect-ratio:16/10;border:0;border-radius:0;padding:12px;display:grid;place-items:center;overflow:hidden;position:relative;background:hsl(var(--h) 60% 34%);color:#fff;font:800 40px var(--disp);width:100%}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.info{padding:12px;display:flex;flex-direction:column;gap:8px;flex:1}
+.info h2{font:600 15px/1.35 var(--disp);margin:0;overflow-wrap:anywhere}
+.info p{margin:0;color:var(--mute);overflow-wrap:anywhere}
+.info .row{margin-top:auto}
+.info .row button{padding:7px 10px;font-size:13px}
+#empty{text-align:center;padding:40px 8px;color:var(--mute)}
+#player{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+#bar{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--panel)}
+#bar strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stage{flex:1;min-height:0;position:relative;background:#000}
+#stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:#fff;padding:16px;text-align:center}
+</style>
+<div class="wrap">
+  <header><h1>Моя игротека</h1><input id="search" type="search" placeholder="Найти игру" aria-label="Найти игру"></header>
+  <section id="uploader" hidden>
+    <label id="drop" for="file"><b>Загрузить игру</b><span>Перетащи сюда .html или нажми, чтобы выбрать. Один файл до 20 МБ.</span></label>
+    <input id="file" type="file" accept=".html,.htm,text/html" hidden>
+    <form id="form" hidden>
+      <div class="mute" id="picked"></div>
+      <label>Название<input id="name" maxlength="80" required></label>
+      <label>Описание и управление<textarea id="desc" rows="2" maxlength="500" placeholder="Например: WASD — ходить, мышь — стрелять"></textarea></label>
+      <label>Обложка (необязательно)<input id="cover" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+      <div class="row"><button class="primary" id="save">Добавить в игротеку</button><button type="button" id="cancel">Отмена</button></div>
+    </form>
+  </section>
+  <p id="status" role="status">Открываю полку…</p>
+  <div id="grid"></div>
+  <div id="empty" hidden></div>
+</div>
+<div id="player" hidden>
+  <div id="bar"><button id="back">← Назад</button><strong id="ptitle"></strong><button id="restart">Заново</button><button class="primary" id="full">Во весь экран</button></div>
+  <div id="stage"><div id="loading"></div></div>
+</div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+let db=null,canEdit=false,games=[],loaded=false,picked=null,playing=null,frame=null,token=0,busy=false;
+const say=(t,err)=>{$('status').textContent=t||'';$('status').className=err?'err':'mute'};
+const el=(tag,props,...kids)=>{const n=Object.assign(document.createElement(tag),props||{});n.append(...kids);return n};
+const why=e=>({too_large:'Файл слишком большой (максимум 20 МБ).',quota_or_state:'Закончилось место. Удали ненужные игры.',quota_exceeded:'Закончилось место в базе.',rate_limited:'Слишком часто. Подожди немного и повтори.',not_granted:'Нет прав на это действие.',unsupported_type:'Этот тип файла не принимается.',invalid_request:'Файл не принят: он пустой или не в кодировке UTF-8.',invalid_argument:'Не удалось сохранить: нет прав или неверные данные.'})[e&&e.code]||'Не получилось. Попробуй ещё раз.';
+/* Файл игры сжимается и лежит в общей базе кусками: так он доступен всем, кто видит список. */
+const CHUNK=200000,MAXPACK=20*1048576;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function retry(fn){
+  for(let i=0;;i++){
+    try{return await fn()}
+    catch(e){if(i>=5||!e||!['resource_exhausted','unavailable'].includes(e.code))throw e;await sleep(1000*2**i)}
+  }
+}
+const toB64=bytes=>{let t='';for(let i=0;i<bytes.length;i+=32768)t+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(t)};
+const fromB64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const pipe=async(blob,stream)=>new Response(blob.stream().pipeThrough(stream)).blob();
+const part=(fid,i)=>db.doc('files/'+fid+'/parts/'+i);
+async function removeParts(fid,n){for(let i=0;i<n;i++)try{await retry(()=>part(fid,i).delete())}catch(e){}}
+async function storeFile(f,label){
+  const packed=await pipe(f,new CompressionStream('gzip'));
+  if(packed.size>MAXPACK)throw {code:'too_large'};
+  const text=toB64(new Uint8Array(await packed.arrayBuffer()));
+  const fid=db.collection('files').doc().id,n=Math.ceil(text.length/CHUNK);
+  for(let i=0;i<n;i++){
+    say(label+' '+Math.round(i/n*100)+'%. Не закрывай страницу.');
+    try{await retry(()=>part(fid,i).set({d:text.slice(i*CHUNK,(i+1)*CHUNK)}))}
+    catch(e){await removeParts(fid,i);throw e}
+  }
+  return {fid,parts:n};
+}
+async function loadFile(g,progress){
+  if(!g.fid){ // игры, добавленные первой версией
+    if(!/^[\w-]+$/.test(g.file||''))throw new Error('no file');
+    const r=await fetch('/_blob/'+g.file);if(!r.ok)throw new Error('no file');
+    return r.text();
+  }
+  const chunks=[];
+  for(let i=0;i<g.parts;i++){
+    progress(Math.round(i/g.parts*100));
+    const snap=await retry(()=>part(g.fid,i).get());
+    if(!snap.exists)throw new Error('missing part');
+    chunks.push(fromB64(snap.data().d));
+  }
+  return (await pipe(new Blob(chunks),new DecompressionStream('gzip'))).text();
+}
+async function makeCover(f){
+  const img=await createImageBitmap(f),c=el('canvas',{width:640,height:400}),k=Math.max(640/img.width,400/img.height);
+  c.getContext('2d').drawImage(img,(640-img.width*k)/2,(400-img.height*k)/2,img.width*k,img.height*k);
+  return c.toDataURL('image/jpeg',.75);
+}
+
+function render(){
+  const q=$('search').value.trim().toLowerCase();
+  const list=games.filter(g=>String(g.name).toLowerCase().includes(q));
+  $('grid').replaceChildren(...list.map(card));
+  $('empty').hidden=!loaded||list.length>0;
+  $('empty').textContent=games.length?'Ничего не нашлось.':canEdit?'Полка пустая. Загрузи первую игру в поле выше.':'Здесь пока нет игр.';
+}
+function card(g){
+  let h=0;for(const c of String(g.name))h=(h*31+c.charCodeAt(0))%360;
+  const cover=el('button',{className:'cover',type:'button',onclick:()=>open(g.id)},String(g.name).slice(0,2).toUpperCase());
+  cover.style.setProperty('--h',h);cover.setAttribute('aria-label','Играть: '+g.name);
+  if(String(g.cover||'').startsWith('data:image/jpeg;base64,'))cover.append(el('img',{src:g.cover,alt:'',onerror(){this.remove()}}));
+  const row=el('div',{className:'row'},el('button',{className:'primary',type:'button',onclick:()=>open(g.id)},'Играть'));
+  if(canEdit){
+    const input=el('input',{type:'file',accept:'.html,.htm,text/html',hidden:true,onchange(){if(this.files[0])replace(g,this.files[0])}});
+    const del=el('button',{className:'danger',type:'button'},'Удалить');
+    let armed=false,t;
+    del.onclick=()=>{if(!armed){armed=true;del.textContent='Точно удалить?';t=setTimeout(()=>{armed=false;del.textContent='Удалить'},3000);return}clearTimeout(t);remove(g)};
+    row.append(el('button',{type:'button',onclick:()=>input.click()},'Обновить'),del,input);
+  }
+  const info=el('div',{className:'info'},el('h2',null,String(g.name)));
+  if(!g.fid&&canEdit)info.append(el('p',null,'Старый формат: нажми «Обновить» и выбери тот же файл, чтобы игра открывалась у друзей.'));
+  if(g.desc)info.append(el('p',null,String(g.desc)));
+  info.append(el('p',null,(g.size/1048576).toFixed(2)+' МБ · '+new Date(g.updated).toLocaleDateString('ru-RU')),row);
+  return el('article',{className:'card'},cover,info);
+}
+
+function check(f){
+  if(!/\.html?$/i.test(f.name))return 'Нужен файл .html. Если игра из нескольких файлов, сначала собери её в один.';
+  if(!f.size)return 'Файл пустой.';
+  if(f.size>20*1048576)return 'Файл слишком большой (максимум 20 МБ).';
+}
+function pick(f){
+  const bad=check(f);if(bad)return say(bad,true);
+  picked=f;say('');$('form').hidden=false;$('picked').textContent='Файл: '+f.name;
+  $('name').value=f.name.replace(/\.html?$/i,'').replace(/[_-]+/g,' ').slice(0,80);$('name').focus();
+}
+const resetForm=()=>{picked=null;$('form').reset();$('form').hidden=true;$('file').value=''};
+$('file').onchange=e=>{if(e.target.files[0])pick(e.target.files[0])};
+$('cancel').onclick=()=>{if(!busy)resetForm()};
+for(const ev of ['dragover','dragleave','drop'])$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.toggle('over',ev==='dragover');if(ev==='drop'&&e.dataTransfer.files[0])pick(e.dataTransfer.files[0])});
+for(const ev of ['dragover','drop'])addEventListener(ev,e=>e.preventDefault());
+
+$('form').onsubmit=async e=>{
+  e.preventDefault();const name=$('name').value.trim();
+  if(!picked||!name||busy)return;
+  busy=true;$('save').disabled=true;say('Готовлю файл…');let stored;
+  try{
+    const c=$('cover').files[0];let cover='';
+    if(c)try{cover=await makeCover(c)}catch(err){throw {code:'unsupported_type'}}
+    stored=await storeFile(picked,'Загружаю…');
+    await retry(()=>db.collection('games').doc(stored.fid).set({name,desc:$('desc').value.trim(),...stored,cover,size:picked.size,updated:Date.now()}));
+    resetForm();say('Игра «'+name+'» добавлена и видна всем, у кого есть доступ.');
+  }catch(err){if(stored)await removeParts(stored.fid,stored.parts);say(why(err),true)}
+  busy=false;$('save').disabled=false;
+};
+async function replace(g,f){
+  const bad=check(f);if(bad)return say(bad,true);
+  if(busy)return say('Подожди, пока закончится загрузка.',true);
+  busy=true;let stored;
+  try{
+    stored=await storeFile(f,'Обновляю «'+g.name+'»…');
+    await retry(()=>db.doc('games/'+g.id).update({...stored,size:f.size,updated:Date.now()}));
+    await removeParts(g.fid,g.parts);say('«'+g.name+'» обновлена.');
+  }catch(err){if(stored)await removeParts(stored.fid,stored.parts);say(why(err),true)}
+  busy=false;
+}
+async function remove(g){
+  if(busy)return say('Подожди, пока закончится загрузка.',true);
+  try{await db.doc('games/'+g.id).delete();await removeParts(g.fid,g.parts);say('«'+g.name+'» удалена.')}
+  catch(err){say(why(err),true)}
+}
+
+/* Игра работает в изолированной рамке без доступа к платформе. localStorage там
+   недоступен, поэтому подменяем его и держим сохранения у себя в браузере. */
+const saveKey=id=>'save:'+id;
+function readSave(id){try{return JSON.parse(localStorage.getItem(saveKey(id)))||{}}catch(e){return {}}}
+function prepare(html,data){
+  const json=JSON.stringify(data).replace(/</g,'\\u003c');
+  const shim='<script>(()=>{function make(init,report){const m=new Map(Object.entries(init));const send=()=>report&&parent.postMessage({gameSave:Object.fromEntries(m)},"*");'+
+  'const api={getItem:k=>m.has(String(k))?m.get(String(k)):null,setItem:(k,v)=>{m.set(String(k),String(v));send()},removeItem:k=>{m.delete(String(k));send()},clear:()=>{m.clear();send()},key:i=>[...m.keys()][i]??null};'+
+  'return new Proxy(api,{get:(t,p)=>p==="length"?m.size:p in t?t[p]:m.get(p),set:(t,p,v)=>{api.setItem(p,v);return true},deleteProperty:(t,p)=>{api.removeItem(p);return true},ownKeys:()=>[...m.keys()],getOwnPropertyDescriptor:(t,p)=>m.has(p)?{value:m.get(p),enumerable:true,configurable:true,writable:true}:undefined})}'+
+  'for(const [n,s] of [["localStorage",make('+json+',true)],["sessionStorage",make({},false)]])Object.defineProperty(window,n,{value:s,configurable:true})})()<\/script>';
+  const m=html.match(/<head(\s[^>]*)?>/i)||html.match(/<!doctype[^>]*>/i);
+  const at=m?m.index+m[0].length:0;
+  return html.slice(0,at)+shim+html.slice(at);
+}
+addEventListener('message',e=>{
+  if(!frame||!playing||e.source!==frame.contentWindow||!e.data||typeof e.data.gameSave!=='object')return;
+  try{localStorage.setItem(saveKey(playing.id),JSON.stringify(e.data.gameSave))}catch(err){}
+});
+function stop(){token++;if(frame)frame.remove();frame=null}
+async function start(g){
+  stop();const my=token;playing=g;
+  $('player').hidden=false;document.body.style.overflow='hidden';$('ptitle').textContent=g.name;
+  $('loading').textContent='Загружаю игру…';
+  try{
+    const html=await loadFile(g,p=>{if(my===token)$('loading').textContent='Загружаю игру… '+p+'%'});
+    if(my!==token)return;
+    frame=el('iframe',{title:g.name});
+    frame.setAttribute('sandbox','allow-scripts allow-pointer-lock');
+    frame.setAttribute('allow','fullscreen; autoplay');
+    frame.onload=()=>{$('loading').textContent='';frame&&frame.focus()};
+    frame.srcdoc=prepare(html,readSave(g.id));
+    $('stage').append(frame);
+  }catch(e){if(my===token)$('loading').textContent='Не удалось загрузить игру. Вернись назад и попробуй ещё раз.'}
+}
+function close(){stop();playing=null;$('player').hidden=true;document.body.style.overflow=''}
+function route(){
+  const id=location.hash.startsWith('#g-')?location.hash.slice(3):'';
+  const g=games.find(x=>x.id===id);
+  if(!g){if(playing)close();return}
+  if(!playing||playing.id!==id)start(g);
+}
+function open(id){location.hash='g-'+id;route()}
+$('back').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();history.replaceState(null,'',location.pathname+location.search);close();try{location.hash=''}catch(e){}};
+$('restart').onclick=()=>{if(playing)start(playing)};
+$('full').onclick=()=>{const s=$('stage');const fail=()=>{$('full').textContent='Тут недоступно'};if(!s.requestFullscreen)return fail();s.requestFullscreen().then(()=>frame&&frame.focus()).catch(fail)};
+addEventListener('hashchange',route);
+$('search').oninput=render;
+
+(async()=>{
+  const offline=()=>say('Полка недоступна в этом режиме. Открой страницу на claude.ai и войди в аккаунт.',true);
+  if(!window.claude||!window.claude.use)return offline();
+  const [d,u]=await Promise.all(['db','user'].map(n=>claude.use(n)));
+  db=d;canEdit=u?await u.canEdit():false;
+  if(!db)return offline();
+  $('uploader').hidden=!canEdit;
+  const timer=setTimeout(()=>say('Список игр пока не загрузился. Жду ответа…'),10000);
+  db.collection('games').onSnapshot(s=>{
+    if(!s.metadata.fromCache)clearTimeout(timer);
+    if(!loaded)say('');loaded=true;
+    games=s.docs.map(x=>({...x.data(),id:x.id})).sort((a,b)=>b.updated-a.updated);
+    render();route();
+  },()=>{clearTimeout(timer);say('Не удалось загрузить список игр.',true)});
+})();
+})();
+</script>
+
+</body></html>
